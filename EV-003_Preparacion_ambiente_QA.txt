@@ -1,0 +1,199 @@
+# Ambiente Local y Aislado para QA con Postman
+
+Diagnóstico basado exclusivamente en lectura. No se ejecutaron comandos ni se realizaron cambios.
+
+## 1. Requisitos de software
+
+Configuración existente confirmada:
+- Java 17. Evidencia: pom.xml:19.
+- MySQL 8. Evidencia: README.md:6.
+- Maven. El proyecto incluye Maven Wrapper 3.9.16, por lo que no exige una instalación global para los scripts del proyecto. Evidencia: maven-wrapper.properties:1.
+- MySQL puede ejecutarse mediante XAMPP; phpMyAdmin es opcional. Evidencia: README.md:8.
+
+Dependencias confirmadas:
+- Spring Boot 2.5.14.
+- Spring Data JPA.
+- Bean Validation.
+- MySQL Connector/J 8.0.33.
+- Tomcat embebido.
+- Spring Security Crypto.
+- Evidencia: pom.xml:7-56.
+
+No confirmado: versión exacta del motor MySQL instalado actualmente ni si el servicio está activo.
+
+## 2. Comandos de verificación en PowerShell
+
+java -version
+.\mvnw.cmd -v
+mvn -v
+mysql --version
+& "C:\xampp\mysql\bin\mysql.exe" --version
+
+- Los dos últimos comandos de MySQL sirven según la instalación disponible.
+- .\mvnw.cmd -v verifica Maven Wrapper sin necesitar Maven global.
+- Evidencia del wrapper: maven-wrapper.properties:1.
+- Evidencia de Java/Maven: pom.xml:19.
+
+## 3. Configuración de base de datos
+
+Motor y puerto existentes:
+- MySQL 8.
+- Puerto TCP 3306.
+- Base actual: miparqueo_db.
+- Driver: com.mysql.cj.jdbc.Driver.
+- Evidencia: application.properties:2-5.
+
+Variables reconocidas por Spring:
+- SPRING_DATASOURCE_URL
+- SPRING_DATASOURCE_USERNAME
+- SPRING_DATASOURCE_PASSWORD
+
+Documentadas como sobreescritura temporal: README.md:274-278.
+
+Tablas necesarias:
+- usuarios
+- parqueaderos
+- espacios
+- vehiculos
+- reservas
+- ingresos_salidas
+- pagos
+- ubicaciones_vehiculo
+- notificaciones
+- fidelizacion
+
+Evidencia: database.sql.
+
+Dependencias principales:
+- espacios depende de parqueaderos.
+- vehiculos depende de usuarios.
+- reservas depende de usuarios, vehiculos y espacios.
+- ingresos_salidas depende de vehiculos y opcionalmente de reservas.
+- pagos depende de reservas.
+- ubicaciones_vehiculo depende de ingresos_salidas.
+- notificaciones depende de usuarios.
+- fidelizacion depende de usuarios.
+- Evidencia: database.sql.
+
+Inicialización:
+- Crear primero la base y sus tablas.
+- Luego ejecutar las inserciones iniciales de parqueadero y 24 espacios.
+- Evidencia: database.sql.
+
+## 4. Procedimiento seguro propuesto para QA
+
+1. Crear una base diferente, por ejemplo miparqueo_qa.
+2. Crear un usuario exclusivo de QA con permisos limitados sobre esa base.
+3. Tomar una copia del contenido de database.sql, sin modificar el original.
+4. En esa copia sustituir miparqueo_db por miparqueo_qa y las instrucciones CREATE DATABASE y USE.
+5. Ejecutar únicamente la copia sobre miparqueo_qa.
+6. Configurar las variables temporales del proceso PowerShell.
+7. Iniciar el backend apuntando exclusivamente a miparqueo_qa.
+
+Es importante no ejecutar el SQL original directamente si crea o selecciona miparqueo_db. El script contiene actualmente esas referencias en database.sql.
+
+## 5. Comportamiento de Hibernate
+
+Confirmado: spring.jpa.hibernate.ddl-auto=validate.
+
+Hibernate valida el esquema, pero no está configurado para crear, modificar ni eliminar tablas. Evidencia: application.properties:7-10.
+
+Los siguientes elementos deben existir antes del arranque:
+- Base de datos creada.
+- Todas las tablas.
+- Columnas compatibles.
+- Restricciones compatibles.
+- Evidencia de la recomendación: README.md:20.
+
+## 6. Datos iniciales y procesos automáticos
+
+Al iniciar la aplicación:
+- Crea la cuenta administrativa si no existe.
+- Crea el registro de fidelización del administrador si falta.
+- Crea un parqueadero activo si no existe.
+- Actualiza el nombre y el total de espacios a 24 si es necesario.
+- Crea 24 puestos solo si la tabla espacios está vacía.
+- Evidencia: AppmiparqueoApplication.java:34-111.
+
+Datos iniciales del SQL:
+- Crea MiParqueo Central.
+- Define 24 puestos A-01 a A-24.
+- Evidencia: database.sql.
+
+Nota: el archivo SQL no crea el usuario administrador. El inicializador Java sí puede hacerlo al arrancar.
+
+## 7. Variables temporales para base QA
+
+Ejecutar desde PowerShell sin guardar secretos en archivos:
+
+$env:SPRING_DATASOURCE_URL = "jdbc:mysql://localhost:3306/miparqueo_qa?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
+$env:SPRING_DATASOURCE_USERNAME = "<usuario-qa>"
+$env:SPRING_DATASOURCE_PASSWORD = "<clave-qa>"
+
+Para limpiar temporalmente las variables:
+
+Remove-Item Env:SPRING_DATASOURCE_URL, Env:SPRING_DATASOURCE_USERNAME, Env:SPRING_DATASOURCE_PASSWORD
+
+Configuración original reemplazable: application.properties:2-5. Procedimiento documentado: README.md:290-294.
+
+## 8. Inicio desde la raíz
+
+Desde c:\Users\proba\OneDrive\Desktop\MI parqueo:
+
+.\mvnw.cmd spring-boot:run
+
+Evidencia: README.md:280.
+
+## 9. Confirmación de arranque
+
+Mensajes que conviene buscar en la consola:
+- HikariPool-1 - Starting...
+- HikariPool-1 - Start completed
+- Using dialect: org.hibernate.dialect.MySQL8Dialect
+- Tomcat started on port(s): 8081
+- Started AppmiparqueoApplication
+- Initialized JPA EntityManagerFactory
+
+El README no define la salida exacta, pero server.port=8081 sí está confirmado en application.properties:12.
+
+No deben aceptarse como éxito:
+- Unknown database.
+- Communications link failure.
+- Access denied.
+- Schema-validation.
+- Table ... doesn't exist.
+
+## 10. URL base y ruta segura
+
+- URL base: http://localhost:8081
+- Ruta sin modificación de datos: GET http://localhost:8081/api/auth/session
+- Sin sesión debería responder con autenticación requerida.
+
+El puerto está confirmado en application.properties:12.
+
+## 11. Posibles errores de arranque
+
+- MySQL detenido o puerto ocupado.
+- URL apuntando a una base inexistente.
+- Usuario sin permisos sobre miparqueo_qa.
+- Esquema no cargado.
+- Incompatibilidad de columna, nombre o clave frente a las entidades JPA.
+- Hibernate encuentra diferencias porque ddl-auto=validate.
+- El puerto 8081 ya está ocupado.
+- Java no disponible o distinto de Java 17.
+- Contraseña o usuario incorrectos.
+
+Estas observaciones son riesgos operativos, no defectos confirmados. No se encontró un perfil Spring independiente de pruebas. Evidencia: README.md:292-294.
+
+## 12. Riesgos de usar una base existente
+
+- El inicializador puede actualizar el parqueadero y crear datos.
+- Puede agregar el administrador y registros asociados.
+- Las pruebas pueden crear usuarios, vehículos, reservas y movimientos.
+- La prueba concurrente desactiva @Transactional y elimina usuarios manualmente al finalizar.
+- Evidencia: AppmiparqueoApplicationTests.java:55-57, AppmiparqueoApplicationTests.java:348-370.
+- Las operaciones manuales mediante Postman pueden registrar eliminaciones físicas, bajas lógicas y cambios persistentes.
+- Las cuentas, reservas o vehículos existentes pueden entrar en conflicto por restricciones únicas.
+- Los datos de prueba pueden contaminar reportes, indicadores y escenarios posteriores.
+
+Por ello, la base miparqueo_qa debe ser independiente y reiniciable, con datos conocidos y sin uso compartido.

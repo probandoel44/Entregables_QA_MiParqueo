@@ -1,0 +1,227 @@
+Voy a seguir solo las clases del módulo de autenticación y las pruebas que usan esos endpoints; identificaré DTO/modelo, persistencia, reglas de sesión y cualquier salto de interceptor sin modificar ni ejecutar nada.
+
+Searched for regex `auth/(register|login|session|logout)|authenticatedUser|invalidate\(|setAttribute\(` (`**/src/test/java/**/*.java`), 21 results
+
+Read 
+
+Read , lines 20 to 127
+
+Read 
+
+Read 
+
+Read 
+
+Ya tengo los contratos base y una diferencia clave: `register` y `login` comparten DTO, pero tienen requerimientos distintos en el flujo. Ahora extraigo las aserciones MockMvc exactas y el manejador de validaciones para cerrar códigos y respuestas sin inferir adicionales.
+
+Searched for regex `contrasena|contraseña|password|Nombres|nombres|telefono|apellido|correo` (`**/src/main/java/com/appmiparqueo/appmiparqueo/{controller,model,dto,service,repository}/**/*.java`), 111 results
+
+Searched for regex `session\.timeout|server\.servlet\.session|cookie|SameSite|JSESSIONID` (`**/{src/**,frontend/**,README.md,pom.xml}`), 6 results
+
+Read , lines 108 to 260
+
+Read , lines 45 to 108
+
+Read 
+
+Read 
+
+# Análisis QA del Módulo de Autenticación
+
+## 1. CONTRATOS DE LA API
+
+### Estructura compartida de entrada
+
+El registro y el inicio de sesión usan `AuthController.AuthRequest`.
+
+| Campo | Tipo JSON | Registro | Login | Restricciones confirmadas |
+|---|---|---:|---:|---|
+| `usuario` | String | Obligatorio | Obligatorio | `@NotBlank`, `@Email` |
+| `contrasena` | String | Obligatorio | Obligatorio | `@NotBlank`; no hay longitud mínima, máxima ni patrón |
+| `nombres` | String | Opcional | Opcional, ignorado por login | Sin restricción en este DTO |
+| `apellidos` | String | Opcional | Opcional, ignorado por login | Sin restricción en este DTO |
+| `telefono` | String | Opcional | Opcional, ignorado por login | Sin restricción en el DTO; entidad permite hasta 15 caracteres |
+
+Evidencia: `AuthController.java:114`.
+
+### POST /api/auth/register
+
+- **Encabezados:** `Content-Type: application/json`. `Accept: application/json` es recomendable, pero no está exigido por el contrato identificado.
+- **Entrada:**
+```json
+{
+  "usuario": "cliente.qa@example.com",
+  "contrasena": "valor-ficticio",
+  "nombres": "Nombre",
+  "apellidos": "Apellido",
+  "telefono": "3001234567"
+}
+```
+- **Campos opcionales:** `nombres`, `apellidos`, `telefono`.
+- **Normalización:** el correo se recorta y convierte a minúsculas. Evidencia: `AuthController.java:38`.
+- `nombres` adopta `"Usuario"` si falta o está vacío.
+- `apellidos` adopta `"Nuevo"` si falta o está vacío.
+- `telefono` adopta `"0000000000"` si falta o está vacío.
+- Evidencia: `AuthController.java:45`.
+
+| Escenario | Código confirmado | Respuesta |
+|---|---:|---|
+| Registro correcto | `201` | `{"mensaje":"Usuario registrado correctamente."}` |
+| Correo duplicado | `409` | `{"mensaje":"El usuario ya está registrado."}` |
+| JSON con correo inválido o contraseña vacía | `400` | Estructura general `{"mensaje":"...","codigo":400}` |
+| Datos JSON inválidos o mal estructurados | Comportamiento HTTP no descrito por un caso específico | Manejado por Spring/MVC y el manejador general |
+
+Evidencia: `AuthController.java:37`, `ApiExceptionHandler.java:28`.
+
+- La contraseña se almacena mediante `PasswordEncoder.encode()`, no en texto plano.
+- La cuenta se crea con estado `"activo"`.
+- Evidencia: `AuthController.java:49`.
+
+### POST /api/auth/login
+
+- **Encabezados:** `Content-Type: application/json`.
+- **Entrada:**
+```json
+{
+  "usuario": "cliente.qa@example.com",
+  "contrasena": "valor-ficticio"
+}
+```
+- `nombres`, `apellidos` y `telefono` no son necesarios para login.
+
+| Escenario | Código confirmado | Respuesta |
+|---|---:|---|
+| Credenciales válidas | `200` | `mensaje`, `rol`, `destino` |
+| Contraseña incorrecta | `401` | `{"mensaje":"Error en la autenticación."}` |
+| Usuario inexistente | `401` | Misma respuesta de autenticación fallida |
+| Cuenta inactiva | `401` | Se excluye mediante `findByCorreoAndEstado(..., "activo")` |
+| Usuario vacío o formato inválido | `400` | Respuesta del manejador de validación |
+| Contraseña vacía | `400` | Respuesta del manejador de validación |
+
+Estructura de éxito confirmada:
+
+```json
+{
+  "mensaje": "Autenticación satisfactoria.",
+  "rol": 3,
+  "destino": "/view/cliente"
+}
+```
+
+Admin:
+
+```json
+{
+  "mensaje": "Autenticación satisfactoria.",
+  "rol": 1,
+  "destino": "/dashboard"
+}
+```
+
+Evidencia: `AuthController.java:82`.
+
+- La consulta exige correo normalizado y estado `"activo"`.
+- La contraseña se compara con BCrypt mediante `PasswordEncoder.matches`.
+- Evidencia: `UsuariosRepository.java:9`.
+
+### GET /api/auth/session
+
+- **Encabezados:** Cookie de sesión asociada al servidor.
+- **Entrada:** sin cuerpo ni parámetros.
+
+| Escenario | Código confirmado | Respuesta |
+|---|---:|---|
+| Sesión autenticada | `200` | Datos de usuario y rol |
+| Sin atributo de usuario | `401` | `{"mensaje":"Autenticación requerida."}` |
+
+Respuesta autenticada:
+
+```json
+{
+  "id": 10,
+  "nombre": "Nombre",
+  "apellido": "Apellido",
+  "correo": "cliente.qa@example.com",
+  "rol": 3
+}
+```
+
+El rol `1` representa administrador y `3` cliente si el campo transitorio `rol` no existe. Evidencia: `AuthController.java:56`.
+
+### POST /api/auth/logout
+
+- **Encabezados:** Cookie de sesión.
+- **Entrada:** sin cuerpo.
+- **Éxito confirmado:** `200`, `{"mensaje":"Sesión cerrada correctamente."}`.
+- Si no existe sesión, el método igualmente devuelve `200`, porque no impone autenticación previa.
+- Evidencia: `AuthController.java:74`.
+
+## 2. AUTENTICACIÓN Y SESIÓN
+
+- Login crea una sesión HTTP y guarda `authenticatedUser` como objeto `Usuarios`.
+- Evidencia: `AuthController.java:88`.
+- Logout ejecuta `HttpSession.invalidate()`.
+- Evidencia: `AuthController.java:75`.
+- No hay configuración personalizada de timeout ni nombre de cookie.
+- El nombre exacto de cookie no está confirmado en el repositorio. Tomcat puede usar `JSESSIONID`, pero no debe asumirse sin ver la respuesta real de cabecera `Set-Cookie`.
+- Evidencia de ausencia: `application.properties:12`.
+
+En Postman, después de un login exitoso:
+
+1. Conserva la cookie devuelta por el servidor en la pestaña **Cookies** o en el cookie jar de la colección.
+2. Ejecuta las siguientes solicitudes sin enviar manualmente el usuario o contraseña.
+3. En una solicitud aislada, desactiva manualmente la cookie o usa una carpeta sin cookie jar para simular ausencia de sesión.
+4. Después de logout, elimina o invalida la cookie y repite `/api/auth/session`.
+
+El administrador se identifica comparando el correo de sesión con `app.admin.email`, ignorando mayúsculas y espacios según el contexto. Evidencia: `RoleAccessConfiguration.java:18`.
+
+El interceptor permite acceso a vehículos, reservas y eventos después de verificar cualquier sesión, pero exige cliente o administrador según la ruta. Evidencia: `RoleAccessConfiguration.java:40`.
+
+## 3. PRUEBAS AUTOMATIZADAS EXISTENTES
+
+No se afirma que estas pruebas hayan pasado.
+
+| Método exacto | Archivo y línea | Escenario | Entrada | Resultado esperado | Regla |
+|---|---|---|---|---|---|
+| `registerStoresEncodedPassword` | `AuthControllerTest.java:31` | Registro | Usuario con mayúscula, contraseña y repositorio sin duplicado | `201`, persistencia llamada, contraseña codificada | Registro normalizado y contraseña cifrada |
+| `loginReturnsSuccessForMatchingPassword` | `AuthControllerTest.java:44` | Login válido | Usuario, hash y contraseña coincidente | `200`, mensaje, atributo de sesión establecido | Login activo y creación de sesión |
+| `loginReturnsUnauthorizedForInvalidPassword` | `AuthControllerTest.java:62` | Contraseña errónea | Usuario activo y contraseña incorrecta | `401`, mensaje de fallo | No crear autenticación |
+| `authSessionAndLogoutUseSession` | `Phase1ApiSupportMockMvcTest.java:112` | Consulta, logout y consulta posterior | Sesión cliente, luego solicitud sin sesión | Sesión `200`, logout `200`, posterior `401` | Sesión y cierre |
+
+También existen pruebas de autorización por rol: cliente o administrador reciben `403`/`401` en `Phase1ApiSupportMockMvcTest.java:161`.
+
+## 4. PROPUESTA DE CASOS DE PRUEBA
+
+| Caso | Clasificación |
+|---|---|
+| Registro de cliente ficticio válido | Comportamiento implementado confirmado |
+| Registro duplicado normalizando mayúsculas | Comportamiento implementado confirmado |
+| Correo sin formato válido | Comportamiento confirmado por `@Email` |
+| Usuario vacío | Comportamiento confirmado por `@NotBlank` |
+| Contraseña vacía | Comportamiento confirmado por `@NotBlank` |
+| Contraseña corta, larga o sin requisitos especiales | Recomendación QA; no existe longitud mínima ni política |
+| Campos opcionales ausentes | Comportamiento confirmado mediante valores predeterminados |
+| Login válido | Comportamiento implementado confirmado |
+| Contraseña incorrecta | Comportamiento implementado confirmado |
+| Usuario inexistente | Comportamiento esperado por flujo; recomendado confirmar respuesta `401` |
+| Cuenta inactiva | Comportamiento implementado: login consulta estado activo |
+| Sesión autenticada | Comportamiento implementado confirmado |
+| Consulta sin sesión | Comportamiento implementado confirmado |
+| Logout con sesión | Comportamiento implementado confirmado |
+| Consulta posterior al logout | Comportamiento implementado confirmado en MockMvc |
+| Timeout o expiración por inactividad | Recomendación QA; no existe timeout configurado ni requisito documentado |
+| Nombres de 80 caracteres al registrar | Recomendación sin requisito confirmado; el límite de 80 aplica al perfil, no al registro |
+| Teléfono mayor de 15 caracteres | Recomendación DB; no hay restricción Bean Validation específica |
+
+## 5. DATOS DE PRUEBA FICTICIOS
+
+- Cliente nuevo: `cliente.qa@example.com`
+- Contraseña ficticia: `PruebaQA-2026`
+- Contraseña incorrecta: `Incorrecta-2026`
+- Nombres ficticios: `QA`
+- Apellidos ficticios: `Automatizacion`
+- Teléfono ficticio: `3001234567`
+- Cliente duplicado: `cliente.qa@example.com`
+- Correo inválido: `correo-sin-formato`
+- Usuario inactivo: `inactivo.qa@example.com`
+- Sesión de admin solo debe crearse contra la configuración real autorizada; no se incluye aquí ningún correo privado.

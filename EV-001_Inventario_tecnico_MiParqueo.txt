@@ -1,0 +1,304 @@
+Voy a levantar el inventario desde manifiestos, configuraciones, controladores y metadatos de Git. Mantendré todas las consultas en modo lectura y omitiré cualquier valor privado.
+
+Ran terminal command: Set-Location 'c:\Users\proba\OneDrive\Desktop\MI parqueo'; git status --short --branch; git rev-parse --show-toplevel; git remote -v; git branch --show-current; git rev-parse HEAD; git tag --list
+
+Read 
+
+Searched for files matching `**/{pom.xml,package.json,application*.properties,application*.yml,application*.yaml,Dockerfile,docker-compose*.yml,docker-compose*.yaml,compose*.yml,compose*.yaml,.env,.env.*,README.md,.gitignore}`, 6 matches
+
+Searched for regex `@(RestController|Controller|RequestMapping|GetMapping|PostMapping|PutMapping|DeleteMapping|PatchMapping|CrossOrigin)|server\.port|spring\.datasource|spring\.profiles|CORS|CorsRegistry|allowedOrigin` (`**/{src/**,pom.xml,frontend/**,README.md}`), 160 results
+
+Searched for files matching `**/src/test/**/*`, 7 matches
+
+Ya confirmé un backend Spring Boot con MySQL y frontend React/Vite, además de una rama `main` con dos remotos visibles. Ahora voy a precisar versiones, rutas, autenticación, pruebas y archivos de configuración sin interpretar señales no demostradas.
+
+Read 
+
+Searched for files matching `**/{Dockerfile*,*docker*,*compose*,.env*,Procfile}`, no matches
+
+Searched for regex `SecurityFilterChain|authorizeHttpRequests|requestMatchers|permitAll|hasRole|hasAnyRole|session|HttpSession|PreAuthorize|BasicAuthenticationFilter` (`**/src/main/java/**/*.java`), 109 results
+
+Read 
+
+Read 
+
+Read , lines 1 to 260
+
+Read 
+
+La autenticación parece basada en `HttpSession`, no en JWT ni Spring Security avanzada. Revisaré las clases que aplican roles y los DTO para separar correctamente rutas públicas, de cliente y de administrador.
+
+Read 
+
+Read 
+
+Read 
+
+Read 
+
+Read , lines 1 to 180
+
+Read 
+
+Read 
+
+Read 
+
+Searched for regex `jacoco|cobertura|coveralls|coverage|surefire|failsafe|pytest|jest|vitest|mocha|cypress|playwright` (`**/{pom.xml,frontend/**,README.md,.github/**,.vscode/**}`), 12 results
+
+Searched for files matching `**/{.github/**,.vscode/**,database/**,.gitignore}`, 4 matches
+
+Read 
+
+Read 
+
+La inspección de cobertura aún no muestra configuración JaCoCo/Cobertura ni scripts de frontend. Antes de cerrar, extraigo las pruebas existentes y las firmas de los principales controladores para que la tabla REST sea útil para Postman.
+
+Searched for regex `@(NotBlank|NotNull|Email|Size|Min|Max|Positive|Pattern)|@Valid|IllegalArgumentException|badRequest|ResponseStatusException` (`**/src/main/java/**/*.java`), 147 results
+
+Searched for regex `@(?:GetMapping|PostMapping|PutMapping|DeleteMapping)|public [^{]+\(` (`**/src/main/java/com/appmiparqueo/appmiparqueo/controller/*.java`), 98 results
+
+Read , lines 280 to 380
+
+Read 
+
+Read 
+
+Read , lines 1 to 180
+
+Read 
+
+Ran terminal command: Set-Location 'c:\Users\proba\OneDrive\Desktop\MI parqueo'; git status --porcelain=v1; git describe --tags --always --dirty
+
+Read 
+
+Read , lines 55 to 155
+
+Read , lines 70 to 275
+
+Read , lines 35 to 150
+
+Read , lines 1 to 120
+
+Read , lines 1 to 220
+
+El repositorio está limpio según `git status --porcelain`; no se observan tags visibles y el describe devuelve solo el hash. Haré una última pasada por variables, scripts CI y metadatos de pruebas, y no ejecutaré ninguno de esos elementos.
+
+Searched for regex `@(Test|ParameterizedTest)|void [A-Za-z0-9_]+\(` (`**/src/test/java/**/*.java`), 102 results
+
+Searched for regex `SPRING_|JAVA_HOME|app\.cors|app\.admin|spring\.datasource|allowedOrigins|System\.getenv|@Value` (`**/{src/**,frontend/**,README.md,pom.xml,.github/**,.vscode/**}`), 62 results
+
+Searched for files matching `**/.github/**/*`, no matches
+
+Searched for files matching `**/.vscode/**/*`, no matches
+
+Searched for regex `<artifactId>|<version>|<java\.version>|<source>|<target>` (`**/pom.xml`), 22 results
+
+Searched for regex `<plugin>|jacoco|cobertura|maven-surefire|maven-failsafe` (`**/pom.xml`), 3 results
+
+Read 
+
+Antes de concluir, voy a confirmar si existe algún artefacto JAR y si el directorio `target` contiene reportes utilizable; esto distingue configuración de evidencia ya generada.
+
+Searched for files matching `**/*.jar`, no matches
+
+Searched for files matching `**/target/surefire-reports/*`, no matches
+
+Searched for files matching `**/*{jacoco,cobertura,coverage,lcov}*`, no matches
+
+Read 
+
+Read 
+
+# Inventario Técnico de QA
+
+Inspección realizada exclusivamente en modo lectura. No se ejecutaron pruebas, compilaciones, servicios ni operaciones sobre Git.
+
+## 1. IDENTIFICACIÓN DEL PROYECTO
+
+- **Nombre:** MiParqueo.
+- **Propósito:** Gestión de parqueadero: usuarios, vehículos, espacios, reservas, movimientos, pagos, alertas y fidelización.
+- **Tecnologías:** Java 17, JavaScript, React, HTML/CSS, SQL.
+- **Backend confirmado:**
+  - Spring Boot `2.5.14`
+  - Spring MVC
+  - Spring Data JPA
+  - Bean Validation
+  - Spring Security Crypto
+  - Tomcat embebido
+  - Maven Wrapper
+- **Frontend confirmado:**
+  - React con versión declarada como `latest`
+  - React Router DOM `latest`
+  - Vite `latest`
+  - Plugin React `latest`
+- **Motor de base de datos:** MySQL 8, con dialecto Hibernate `MySQL8Dialect`.
+- **Evidencia:**
+  - Proyecto: `pom.xml:13`
+  - Java 17 y Spring Boot: `pom.xml:19`
+  - MySQL: `application.properties:2`
+  - React/Vite: `package.json:1`
+  - Propósito funcional: `README.md:1`
+
+**Clasificación: CONFIRMADO.**
+
+## 2. ESTRUCTURA DEL PROYECTO
+
+- **Raíz:** Maven backend, frontend separado y scripts SQL.
+- **Backend:** `appmiparqueo`
+  - `config`: CORS e interceptor de autenticación/autorización.
+  - `controller`: controladores REST.
+  - `dto`: contratos de entrada/salida.
+  - `model`: entidades JPA.
+  - `repository`: repositorios Spring Data.
+  - `service`: reglas, barrera simulada y operaciones de parqueadero.
+- **Frontend:** `frontend`
+  - Código React: `src`
+  - Páginas: `pages`
+  - Estado global: `AppState.jsx`
+  - Cliente API: `api.js`
+- **Pruebas:** `java`
+- **Esquema:** `database.sql`
+- **Configuración backend:** `application.properties`
+- **Configuración frontend:** `vite.config.js`
+- **Configuración Maven:** `pom.xml`
+- **Documentación:** `README.md`
+
+### Funcionalidades identificadas
+
+- Autenticación por sesión.
+- Administración de usuarios y vehículos.
+- Ocupación de puestos.
+- Reservas y movimientos.
+- Pagos y alertas.
+- Fidelización.
+- Ubicación de vehículos.
+- Lectura y barrera simuladas.
+- Eventos SSE de disponibilidad.
+
+## 3. COMANDOS DISPONIBLES
+
+Todos deben interpretarse como comandos documentados; no fueron ejecutados.
+
+| Acción | Comando | Carpeta | Evidencia |
+|---|---|---|---|
+| Build frontend | `npm.cmd --prefix frontend run build` | Raíz | `README.md:264` |
+| Desarrollo frontend | `npm.cmd --prefix frontend run dev` | Raíz | `package.json:6` |
+| Preview frontend | `npm.cmd --prefix frontend run preview` | Raíz | `package.json:9` |
+| Iniciar backend | `.`mvnw.cmd` spring-boot:run` | Raíz | `README.md:280` |
+| Compilar sin iniciar pruebas reales | `.`mvnw.cmd` test-compile` | Raíz | `README.md:278` |
+| Ejecutar suite | `.`mvnw.cmd` clean test` | Raíz | `README.md:288` |
+| Pruebas unitarias seleccionadas | `.`mvnw.cmd` "-Dtest=ReservaRulesTest,SimuladorAccesoServiceTest,BarreraSimuladaTest" test` | Raíz | `README.md:298` |
+| Prueba de integración | `.`mvnw.cmd` "-Dtest=AppmiparqueoApplicationTests" test` | Raíz | `README.md:302` |
+
+**Clasificación: CONFIRMADO.** No se encontró un script `npm install` explícito en el README, aunque es normal para un proyecto npm.
+
+## 4. API REST
+
+- **Puertos configurados:** backend `8081`; Vite usa el proxy hacia `8081`.
+- **Prefijos principales:** `/api/auth`, `/api/client`, `/api/admin`, `/api/reservas`, `/api/vehiculos`, `/api/usuarios`.
+- **Sesión:** cookie `HttpSession` con atributo `authenticatedUser`.
+- **Roles:** administrador identificado por `app.admin.email`; las demás sesiones se consideran clientes.
+
+| Módulo | Método | Ruta completa | Controlador/método | Autenticación | Entrada principal | Validaciones |
+|---|---|---|---|---|---|---|
+| Auth | POST | `/api/auth/register` | `AuthController.register` | No | correo, contraseña, nombres, apellidos, teléfono | `@Email`, `@NotBlank`, correo único |
+| Auth | GET | `/api/auth/session` | `AuthController.session` | Sí | Sesión | 401 si no autenticado |
+| Auth | POST | `/api/auth/logout` | `AuthController.logout` | Opcional | Sesión | Invalida sesión |
+| Auth | POST | `/api/auth/login` | `AuthController.login` | No | correo, contraseña | Cuenta activa, coincidencia BCrypt |
+| Cliente | GET | `/api/client/dashboard` | `ClientApiController.dashboard` | Cliente | Sesión | Requiere cliente |
+| Cliente | PUT | `/api/client/profile` | `updateProfile` | Cliente | nombre, apellido | Ambos obligatorios, máximo 80 caracteres |
+| Cliente | GET | `/api/client/disponibilidad` | `disponibilidad` | Cliente | `horaInicio`, `horaFin` | Fechas ISO |
+| Cliente | DELETE | `/api/client/vehicles/{id}/physical` | `deleteVehicle` | Propietario | `id` | Propiedad del vehículo |
+| Cliente | DELETE | `/api/client/reservas/{id}/physical` | `deleteReservation` | Propietario | `id` | Propiedad de reserva |
+| Reservas | GET | `/api/reservas` | `ReservaApiController.listar` | Cliente | Sesión | Solo reservas propias |
+| Reservas | GET | `/api/reservas/{id}` | `obtener` | Cliente | `id` | Existencia y propiedad |
+| Reservas | POST | `/api/reservas` | `crear` | Cliente | vehículo, puesto, inicio, fin | `@NotNull`, duración y solapamiento |
+| Reservas | PUT | `/api/reservas/{id}` | `extender` | Cliente | `id`, nueva hora final | Nueva hora posterior y sin solapamiento |
+| Reservas | DELETE | `/api/reservas/{id}` | `cancelar` | Cliente | `id` | Propiedad y estado cancelable |
+| Vehículos | GET | `/api/vehiculos` | `VehiculoController.getAll` | Sesión | Sesión | Admin ve todos; cliente ve propios |
+| Vehículos | GET | `/api/vehiculos/{id}` | `getById` | Propietario/admin | `id` | Propiedad |
+| Vehículos | POST | `/api/vehiculos` | `create` | Propietario/admin | placa, tipo, marca, modelo, color | Placa única, campos |
+| Vehículos | PUT | `/api/vehiculos/{id}` | `update` | Propietario/admin | `id`, campos modificables | Placa obligatoria, sin duplicados |
+| Vehículos | DELETE | `/api/vehiculos/{id}` | `delete` | Propietario/admin | `id` | Baja lógica |
+| Usuarios | CRUD | `/api/usuarios` y `/api/usuarios/{id}` | `UsuariosController` | Admin | usuario completo o cambios parciales | Campos obligatorios, correo único, cuenta protegida |
+| Usuarios | DELETE | `/api/usuarios/{id}/physical` | `eliminarFisicamente` | Admin | `id` | Protege cuenta admin y vehículos activos |
+| Admin | GET/PUT/POST/DELETE | `/api/admin/**` | `AdminApiController` | Admin | ocupación, movimientos, pagos, alertas, fidelización | Rol admin y reglas de negocio |
+| Eventos | GET | `/api/eventos` y `/view/eventos` | `RefreshEventsController` | Sesión | Sesión | Respuesta SSE |
+- Evidencia principal: `AuthController.java:37`, `ReservaApiController.java:42`, `AdminApiController.java:77`, `RoleAccessConfiguration.java:18`.
+
+## 5. PRUEBAS Y COBERTURA
+
+**Pruebas existentes:**
+
+- Autenticación: `AuthControllerTest.java`
+- MockMvc REST/CORS: `ApiRestMockMvcTest.java`
+- API de cliente/admin/SSE: `Phase1ApiSupportMockMvcTest.java`
+- Reglas de reserva: `ReservaRulesTest.java`
+- Barrera simulada: `BarreraSimuladaTest.java`
+- Simulador de acceso: `SimuladorAccesoServiceTest.java`
+- Integración Spring: `AppmiparqueoApplicationTests.java`
+
+**Frameworks confirmados:** JUnit 5/Jupiter, Spring Boot Test, MockMvc y Mockito. Evidencia: `pom.xml:56`.
+
+**Cobertura:** NO ENCONTRADO. No hay JaCoCo, Cobertura, Playwright, Cypress, Jest ni Vitest configurados en `pom.xml` o `package.json`.
+
+**Reportes:** El workspace ya contenía referencias a reportes Surefire históricos, pero no se verificó que correspondan al commit actual. No se encontró JAR ni reporte de cobertura.
+
+**Clasificación: CONFIRMADO para pruebas existentes; NO VERIFICADO para resultados del commit actual.**
+
+## 6. DOCKER
+
+- **Dockerfile:** NO ENCONTRADO.
+- **Docker Compose:** NO ENCONTRADO.
+- **Imagen base:** NO CONFIGURADA.
+- **Puertos Docker:** NO CONFIGURADOS.
+- **Servicios Docker:** NO CONFIGURADOS.
+- **Empaquetado:** Spring Boot Maven Plugin está configurado, `pom.xml:63`. Por el `packaging` omitido, Maven produce normalmente JAR, pero no se encontró un JAR generado.
+- **Clasificación: NO ENCONTRADO / NO VERIFICADO.**
+
+## 7. DEPENDENCIAS Y VARIABLES DE ENTORNO
+
+- Java 17, Maven Wrapper, MySQL 8 y opcional phpMyAdmin.
+- Spring Data JPA, MySQL Connector/J `8.0.33`, Lombok `1.18.28`, JUnit/Mockito.
+- React, React Router DOM y Vite.
+
+Variables o propiedades requeridas por nombre:
+
+- `SPRING_DATASOURCE_URL`
+- `SPRING_DATASOURCE_USERNAME`
+- `SPRING_DATASOURCE_PASSWORD`
+- `app.admin.email`
+- `app.cors.allowed-origins`
+
+No se muestran valores privados ni credenciales.
+
+CORS permite `/api/**`, orígenes configurados, métodos GET/POST/PUT/DELETE/OPTIONS, credenciales y cabeceras `Content-Type`/`Authorization`: `CorsConfig.java:19`.
+
+## 8. GIT Y GITHUB
+
+- **Rama actual:** `main`.
+- **Commit local:** `9b2368517a9371617ae21e838fee4e8dd049b9d2`.
+- **Estado:** árbol limpio; no se encontraron cambios locales pendientes.
+- **Tags:** NO ENCONTRADOS.
+- **Remotos visibles:** `origin`, `modulos` y `sena`.
+- **Repositorio principal visible:** `probandoel41/Desarrollo-de-servicios-web`.
+- **Otros remotos:** `probandoel44/M-dulos-integrados` y otro repositorio probandoel44.
+- **Versión Maven:** `0.0.1-SNAPSHOT`, `pom.xml:14`.
+- **Versión frontend:** `1.0.0`, `package.json:3`.
+- El README menciona otro commit histórico `9391b2c`, pero no coincide con el HEAD actual y no está confirmado como revisión oficial.
+
+**Clasificación: CONFIRMADO para HEAD local, rama y estado. NO VERIFICADO para relación oficial de entrega.**
+
+## 9. HALLAZGOS Y LIMITACIONES
+
+- **No encontrado:** Dockerfile, Compose, perfil Maven de pruebas, variables `.env.example`, JaCoCo/Cobertura y publicación desplegada.
+- **No encontrado:** JAR generado atribuible al HEAD actual.
+- **No verificado:** resultados reales de las pruebas en el commit actual.
+- **No verificado:** compatibilidad o separación completa entre esquemas SQL/documentación.
+- **Limitación:** las pruebas de integración dependen de una instancia MySQL aislada.
+- **Limitación:** el sistema reconoce la barrera y lectura como simulaciones; no hay hardware físico.
+- **Riesgo de QA:** no existe umbral aprobado de rendimiento, concurrencia ni seguridad.
+- **Riesgo de QA:** falta cobertura para CSRF, política de retención y exposición de datos entre clientes.
+- **Observación:** el README informa pruebas previstas y posibles fallos históricos, pero no constituye evidencia ejecutada del HEAD actual. `README.md:308`
+- **Observación:** los reportes previos guardados en `target` no permiten atribuir resultados al commit actual.
